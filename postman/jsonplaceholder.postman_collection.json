@@ -1,0 +1,201 @@
+{
+  "info": {
+    "_postman_id": "b1d9a4c2-3f7e-4e0b-8c55-7a1e2d9c4f60",
+    "name": "JSONPlaceholder - users and posts",
+    "description": "Run the whole collection in order: the first request selects the user that the second one needs.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "item": [
+    {
+      "name": "Get users",
+      "event": [
+        {
+          "listen": "prerequest",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.variables.set('expectedStatus', 200);",
+              "pm.variables.set('itemSchema', 'user');",
+              "// Drop the id from an earlier run, so the next request cannot pass on stale data.",
+              "pm.collectionVariables.unset('userId');"
+            ]
+          }
+        },
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('A user is selected for the next request', () => {",
+              "    const [user] = pm.response.json();",
+              "    pm.expect(user, 'first user').to.have.property('id');",
+              "    pm.collectionVariables.set('userId', user.id);",
+              "});"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "{{baseUrl}}/users",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "users"
+          ]
+        },
+        "description": "Selects the first user and stores its id in the userId collection variable."
+      },
+      "response": []
+    },
+    {
+      "name": "Get posts of the selected user",
+      "event": [
+        {
+          "listen": "prerequest",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.variables.set('expectedStatus', 200);",
+              "pm.variables.set('itemSchema', 'post');"
+            ]
+          }
+        },
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Every post belongs to the selected user', () => {",
+              "    const userId = Number(pm.collectionVariables.get('userId'));",
+              "    const posts = pm.response.json();",
+              "    pm.expect(posts).to.be.an('array').that.is.not.empty;",
+              "    posts.forEach((post) => pm.expect(post.userId, `userId of post ${post.id}`).to.equal(userId));",
+              "});"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "{{baseUrl}}/posts?userId={{userId}}",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "posts"
+          ],
+          "query": [
+            {
+              "key": "userId",
+              "value": "{{userId}}"
+            }
+          ]
+        },
+        "description": "Uses the userId stored by the first request."
+      },
+      "response": []
+    },
+    {
+      "name": "Get a missing post",
+      "event": [
+        {
+          "listen": "prerequest",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.variables.set('expectedStatus', 404);"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "{{baseUrl}}/posts/{{missingPostId}}",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "posts",
+            "{{missingPostId}}"
+          ]
+        },
+        "description": "The service has 100 posts, so missingPostId is far outside that range."
+      },
+      "response": []
+    }
+  ],
+  "event": [
+    {
+      "listen": "prerequest",
+      "script": {
+        "type": "text/javascript",
+        "exec": [
+          "// Runs before each request's own script. Clears the previous request's declaration,",
+          "// so a request that forgets to declare its expectations fails instead of inheriting them.",
+          "pm.variables.unset('expectedStatus');",
+          "pm.variables.unset('itemSchema');"
+        ]
+      }
+    },
+    {
+      "listen": "test",
+      "script": {
+        "type": "text/javascript",
+        "exec": [
+          "// Shared checks. A request only declares what it expects in its pre-request script:",
+          "//   expectedStatus - required",
+          "//   itemSchema     - optional, the schema for every object in the returned array",
+          "const text = { type: 'string', pattern: '\\\\S' };",
+          "const id = { type: 'integer', minimum: 1 };",
+          "",
+          "const itemSchemas = {",
+          "    user: {",
+          "        type: 'object',",
+          "        required: ['id', 'name', 'username', 'email'],",
+          "        properties: { id: id, name: text, username: text, email: text }",
+          "    },",
+          "    post: {",
+          "        type: 'object',",
+          "        required: ['id', 'userId', 'title', 'body'],",
+          "        properties: { id: id, userId: id, title: text, body: text }",
+          "    }",
+          "};",
+          "",
+          "const expectedStatus = pm.variables.get('expectedStatus');",
+          "const schemaName = pm.variables.get('itemSchema');",
+          "",
+          "pm.test(`Status code is ${expectedStatus}`, () => {",
+          "    pm.expect(expectedStatus, 'expectedStatus declared by the request').to.be.a('number');",
+          "    pm.response.to.have.status(expectedStatus);",
+          "});",
+          "",
+          "if (schemaName) {",
+          "    pm.test(`Every object matches the ${schemaName} schema`, () => {",
+          "        pm.expect(itemSchemas, 'known schemas').to.have.property(schemaName);",
+          "        // minItems: an empty array would otherwise pass without checking anything.",
+          "        pm.response.to.have.jsonSchema({ type: 'array', minItems: 1, items: itemSchemas[schemaName] });",
+          "    });",
+          "}"
+        ]
+      }
+    }
+  ],
+  "variable": [
+    {
+      "key": "userId",
+      "value": ""
+    },
+    {
+      "key": "missingPostId",
+      "value": "999999"
+    }
+  ]
+}
