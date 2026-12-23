@@ -1,10 +1,11 @@
 import { z } from 'zod';
+import { text } from './text.schema';
 
 export const postSchema = z.object({
   id: z.number().int().positive(),
   userId: z.number().int().positive(),
-  title: z.string().min(1),
-  body: z.string().min(1),
+  title: text,
+  body: text,
 });
 
 export type Post = z.infer<typeof postSchema>;

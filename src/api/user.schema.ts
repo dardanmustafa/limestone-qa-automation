@@ -1,6 +1,5 @@
 import { z } from 'zod';
-
-const text = z.string().trim().min(1);
+import { text } from './text.schema';
 
 /** Unknown extra fields are allowed: an added field does not break a consumer. */
 export const userSchema = z.object({

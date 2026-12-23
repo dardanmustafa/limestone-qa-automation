@@ -7,6 +7,7 @@ UI and API tests in Playwright + TypeScript, a Postman collection and two SQL qu
 | 1. Automation framework | `src/`, `tests/`, `playwright.config.ts` |
 | 2. Postman collection and environment | `postman/` |
 | 3. SQL queries | `sql/queries.sql` |
+| Optional: CI workflow | `.github/workflows/tests.yml` |
 
 ## Install and run
 
@@ -41,16 +42,18 @@ npm run report
 
 This opens the HTML report of the last run. The `problem_user` test has a `@known-defect` tag and a `fail` annotation that describes the defect. Playwright counts an expected failure as passed, so filter by the tag to see known defects.
 
+In CI, every run publishes the same report, also when tests fail: open the run in the **Actions** tab and download the `playwright-report` artifact.
+
 ## Design decisions
 
-1. **Layers.** Tests state intent, page objects own selectors, API clients own URLs, and fixtures connect them. A change in a page or an endpoint is then fixed in one place.
-2. **Types come from the schemas.** Each API type is inferred from its Zod schema, and a response body stays `unknown` until it is parsed, so the types and the contract cannot drift apart. `parse()` is the only way to validate, and it reports every violation at once.
-3. **Login happens once per user** in the setup project. Each test starts from the saved session in its own browser context, so carts are never shared and tests run in parallel.
-4. **Totals are calculated in cents** from the prices shown when the items are added, then compared with the overview. This avoids both hardcoded totals and float rounding.
-5. **`problem_user` is an expected failure (`test.fail`), not a skip.** A skipped test says nothing, and a red one teaches the team to ignore red. This one still runs and is tagged `@known-defect` in the report. The test checks the exact symptom before it expects a failure, so it turns red if the defect is fixed, if it changes, or if an earlier step breaks.
-6. **The non-persisting `POST`.** The test asserts what the service really does: 201 with the post echoed back, then 404 on reading it. Reading an existing post first proves that the 404 means "not saved" and not "wrong URL". Against a real API, the last step would expect 200 and the same post.
-7. **Skipped on purpose:** all optional items, other browsers and visual checks. They add volume but no new decision. The first one I would add is a CI workflow that publishes the report.
-8. **At 500 tests and five engineers:** folders and code owners per feature, `@smoke` and `@regression` tags, sharded CI with a merged report, lint rules that ban raw selectors in tests, test data factories, and a ticket link for every known defect. Login would move to a per-worker fixture, because the saucedemo session cookie expires after 10 minutes and a long run would outlive it.
+1. **Layers.** Tests state intent, page objects own selectors, API clients own URLs, and fixtures connect them. A change in a page or an endpoint is fixed in one place.
+2. **Types come from the Zod schemas.** A response body stays `unknown` until `parse()` validates it, so the types and the contract cannot drift apart.
+3. **Login happens once per user** in the setup project. Each test starts from the saved session in its own browser context, so tests share no cart and run in parallel.
+4. **Totals are calculated in cents** from the prices shown when the items are added. This avoids both hardcoded totals and float rounding.
+5. **`problem_user` is an expected failure (`test.fail`), not a skip.** A skipped test says nothing, and a red one teaches the team to ignore red. This one still runs, is tagged `@known-defect` in the report, and checks every symptom first, so it turns red if the defect is fixed or changes.
+6. **The non-persisting `POST`.** The test asserts what the service really does: 201, then 404 on reading the post back. Reading an existing post first proves that the 404 means "not saved".
+7. **One optional item: CI.** It type-checks, runs both suites and the Postman collection, and publishes the report. I skipped the other optional items, other browsers and visual checks on purpose: they add volume but no new decision.
+8. **At 500 tests and five engineers:** code owners per feature, tags, sharded CI, a lint ban on raw selectors in tests, and a ticket for every known defect. Login would move to a per-worker fixture, because the session cookie expires after 10 minutes.
 
 ## Assumptions
 

@@ -10,12 +10,14 @@ export class CheckoutInformationPage {
   readonly firstName: Locator;
   readonly lastName: Locator;
   readonly postalCode: Locator;
+  readonly error: Locator;
   private readonly continueButton: Locator;
 
   constructor(page: Page) {
     this.firstName = page.getByTestId('firstName');
     this.lastName = page.getByTestId('lastName');
     this.postalCode = page.getByTestId('postalCode');
+    this.error = page.getByTestId('error');
     this.continueButton = page.getByTestId('continue');
   }
 

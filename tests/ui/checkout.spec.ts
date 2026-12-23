@@ -46,10 +46,16 @@ for (const { user, knownDefect } of scenarios) {
       await test.step('enter the customer details', async () => {
         await checkoutInformationPage.fill(customer);
         if (knownDefect) {
-          // Check the exact symptom before expecting a failure. If the defect is fixed or changes,
+          // Check every symptom before expecting a failure. If the defect is fixed or changes,
           // or an earlier step breaks, the test is red instead of passing as "known".
-          await expect(checkoutInformationPage.firstName, 'known defect is unchanged').toHaveValue(customer.lastName);
+          const unchanged = 'known defect is unchanged';
+          await expect(checkoutInformationPage.firstName, unchanged).toHaveValue(customer.lastName);
+          await expect(checkoutInformationPage.lastName, unchanged).toHaveValue('');
+          await checkoutInformationPage.continue();
+          await expect(checkoutInformationPage.error, unchanged).toHaveText('Error: Last Name is required');
           test.fail(true, knownDefect);
+          // The form has settled, so read the value once instead of retrying until the timeout.
+          expect(await checkoutInformationPage.firstName.inputValue()).toBe(customer.firstName);
         }
         await expect(checkoutInformationPage.firstName).toHaveValue(customer.firstName);
         await expect(checkoutInformationPage.lastName).toHaveValue(customer.lastName);
